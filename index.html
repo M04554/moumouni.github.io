@@ -879,6 +879,14 @@
   #hero .cover { display: block; padding: 0; }
   .deco-grid { display: block; width: 100%; height: 160px; }
   @media (max-width: 900px) { .deco-grid { height: 120px; } }
+
+  /* DIAPORAMAS */
+  .slider { max-width: 720px; }
+  .slider .post { min-height: 15rem; }
+  .slider .post .more { display: inline-block; margin-top: 1rem; color: var(--text); }
+  .slider-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
+  .slider-bar button { width: 44px; height: 44px; border: 1px solid var(--border); background: #fff; color: #111; cursor: pointer; border-radius: 4px; }
+  .slider-bar a { margin-left: auto; color: var(--text); }
 </style>
 </head>
 <body>
@@ -1277,19 +1285,14 @@
     <h2 class="section-title">Poésie</h2>
     <div class="section-line"></div>
   </div>
-  <div class="post-list">
-
-    <!-- POUR AJOUTER UN POÈME : copie le bloc <article> ci-dessous,
-         colle-le AU-DESSUS des autres (le plus récent en premier),
-         puis change le titre, la date et le texte.
-         Chaque ligne du texte reste une ligne sur le site ;
-         une ligne vide sépare deux strophes. -->
-    <article class="post">
-      <h3>Mon premier poème</h3>
-      <time>Bientôt</time>
-      <div class="poem-text">Les vers arrivent bientôt.</div>
-    </article>
-
+  <div class="slider" data-src="poesie">
+    <article class="post"></article>
+    <div class="slider-bar">
+      <button type="button" data-d="-1" aria-label="Précédent">←</button>
+      <span></span>
+      <button type="button" data-d="1" aria-label="Suivant">→</button>
+      <a href="poesie.html">Voir tous les poèmes</a>
+    </div>
   </div>
 </section>
 
@@ -1300,17 +1303,14 @@
     <h2 class="section-title">Blog</h2>
     <div class="section-line"></div>
   </div>
-  <div class="post-list">
-
-    <!-- POUR AJOUTER UN ARTICLE : copie le bloc <article> ci-dessous,
-         colle-le AU-DESSUS des autres, puis change le titre, la date
-         et les paragraphes (un <p>…</p> par paragraphe). -->
-    <article class="post">
-      <h3>Premier billet</h3>
-      <time>Bientôt</time>
-      <p>Le premier article sera publié ici.</p>
-    </article>
-
+  <div class="slider" data-src="blog">
+    <article class="post"></article>
+    <div class="slider-bar">
+      <button type="button" data-d="-1" aria-label="Précédent">←</button>
+      <span></span>
+      <button type="button" data-d="1" aria-label="Suivant">→</button>
+      <a href="blog.html">Voir tous les billets</a>
+    </div>
   </div>
 </section>
 
@@ -1359,6 +1359,34 @@
       a.style.color = a.getAttribute('href') === '#' + current ? 'var(--accent)' : '';
     });
   });
+</script>
+<script src="poemes.js"></script>
+<script src="billets.js"></script>
+<script>
+document.querySelectorAll('.slider').forEach(box => {
+  const poesie = box.dataset.src === 'poesie';
+  const liste = poesie ? POEMES : BILLETS;
+  const page = poesie ? 'poesie.html' : 'blog.html';
+  const carte = box.querySelector('.post'), compteur = box.querySelector('.slider-bar span');
+  let i = 0, pause = false;
+  function el(tag, texte, cls) { const e = document.createElement(tag); e.textContent = texte; if (cls) e.className = cls; return e; }
+  function montrer(n) {
+    i = (n + liste.length) % liste.length;
+    const t = liste[i], lignes = t.texte.trim().split('\n');
+    let extrait = lignes.slice(0, 4).join('\n');
+    if (extrait.length > 220) extrait = extrait.slice(0, 220);
+    if (extrait !== t.texte.trim()) extrait += '…';
+    const lien = el('a', 'Lire la suite →', 'more'); lien.href = page + '#t' + (liste.length - i);
+    carte.replaceChildren(el('h3', t.titre), el('time', t.date), el('div', extrait, poesie ? 'poem-text' : ''), lien);
+    compteur.textContent = (i + 1) + ' / ' + liste.length;
+  }
+  box.querySelectorAll('button').forEach(b => b.onclick = () => montrer(i + Number(b.dataset.d)));
+  box.onmouseenter = box.onfocusin = () => pause = true;
+  box.onmouseleave = box.onfocusout = () => pause = false;
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    setInterval(() => { if (!pause && liste.length > 1) montrer(i + 1); }, 7000);
+  montrer(0);
+});
 </script>
 </body>
 </html>
