@@ -887,13 +887,27 @@
   .slider-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
   .slider-bar button { width: 44px; height: 44px; border: 1px solid var(--border); background: #fff; color: #111; cursor: pointer; border-radius: 4px; }
   .slider-bar a { margin-left: auto; color: var(--text); }
+
+  /* MENU À TROIS BARRES */
+  .burger { display: none; }
+  @media (max-width: 1250px) {
+    nav { flex-direction: row; justify-content: space-between; align-items: center; padding: 0.7rem 1rem; }
+    .burger { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 10px; background: none; border: 0; cursor: pointer; }
+    .burger span { height: 2px; background: #111; }
+    .nav-links { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; margin: 0; padding: 0.5rem 0; background: #fff; border-bottom: 1px solid var(--border); max-height: calc(100vh - 4rem); overflow: auto; white-space: normal; }
+    .nav-links.ouvert { display: flex; }
+    .nav-links a { display: block; padding: 0.85rem 1.25rem; }
+    #hero { padding-top: 4rem; }
+  }
+  .pub-title a { color: inherit; }
 </style>
 </head>
 <body>
 
 <nav>
   <div class="nav-logo">Dr. Moussa I. Moumouni</div>
-  <ul class="nav-links">
+  <button type="button" class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+  <ul class="nav-links" id="menu">
     <li><a href="#about">À propos</a></li>
     <li><a href="#skills">Compétences</a></li>
     <li><a href="#experience">Expérience</a></li>
@@ -1387,6 +1401,34 @@ document.querySelectorAll('.slider').forEach(box => {
     setInterval(() => { if (!pause && liste.length > 1) montrer(i + 1); }, 7000);
   montrer(0);
 });
+</script>
+<script src="publications.js"></script>
+<script>
+// menu du téléphone
+const burger = document.querySelector('.burger'), menu = document.getElementById('menu');
+function ouvrir(oui) { menu.classList.toggle('ouvert', oui); burger.setAttribute('aria-expanded', oui); }
+burger.onclick = () => ouvrir(!menu.classList.contains('ouvert'));
+menu.onclick = e => { if (e.target.closest('a')) ouvrir(false); };
+
+// publications Google Scholar (la liste écrite dans la page reste tant que le fichier est vide)
+if (typeof PUBLICATIONS !== 'undefined' && PUBLICATIONS.length) {
+  const liste = document.querySelector('.pub-list');
+  const norme = t => t.toLowerCase().replace(/[^a-zà-ÿ0-9]/g, '');
+  const connus = PUBLICATIONS.map(p => norme(p.titre));
+  // on conserve vos articles « Soumis » absents de Scholar
+  const soumis = [...liste.querySelectorAll('.pub-item')].filter(d =>
+    d.querySelector('.pub-status') && !connus.includes(norme(d.querySelector('.pub-title').textContent)));
+  const el = (tag, cls, texte) => { const e = document.createElement(tag); e.className = cls; e.textContent = texte || ''; return e; };
+  liste.replaceChildren(...soumis, ...PUBLICATIONS.map(p => {
+    const item = el('div', 'pub-item'), corps = el('div', ''), titre = el('div', 'pub-title');
+    const a = el('a', '', p.titre);
+    if (p.lien.startsWith('https://')) { a.href = p.lien; a.target = '_blank'; a.rel = 'noopener'; }
+    titre.append(a);
+    corps.append(el('div', 'pub-venue', p.revue), titre, el('div', 'pub-authors', p.auteurs));
+    item.append(el('div', 'pub-year', p.annee), corps);
+    return item;
+  }));
+}
 </script>
 </body>
 </html>
